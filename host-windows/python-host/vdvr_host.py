@@ -103,7 +103,7 @@ class HostConfig:
     port: int = DEFAULT_PORT
     mode: str = "triple"  # "single" or "triple"
     fps: int = 30
-    jpeg_quality: int = 78
+    jpeg_quality: int = 86
     single_width: int = 1920
     single_height: int = 1080
     atlas_width: int = 2560
@@ -361,7 +361,7 @@ class ClientSession:
 
                     jpeg_buf.seek(0)
                     jpeg_buf.truncate(0)
-                    out_img.save(jpeg_buf, format="JPEG", quality=cfg.jpeg_quality, optimize=False)
+                    out_img.save(jpeg_buf, format="JPEG", quality=cfg.jpeg_quality, subsampling=0, optimize=False)
                     payload = jpeg_buf.getvalue()
                 except Exception as exc:
                     self.server._emit_stats(0.0, 0.0, f"Capture err: {exc}")
@@ -405,7 +405,7 @@ def run_gui() -> None:
 
     mode_var = tk.StringVar(value="triple")
     fps_var = tk.IntVar(value=30)
-    qual_var = tk.IntVar(value=78)
+    qual_var = tk.IntVar(value=86)
     port_var = tk.IntVar(value=DEFAULT_PORT)
     pin_var = tk.StringVar(value="")
     status_var = tk.StringVar(value="Stopped")

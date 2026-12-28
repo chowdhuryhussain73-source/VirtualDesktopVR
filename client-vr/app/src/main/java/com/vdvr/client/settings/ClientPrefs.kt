@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 
 enum class LayoutPreset(val label: String) {
-    TRIPLE_CURVED("Triple Curved"),
-    FOCUS_CENTER("Focus Center"),
-    SINGLE_MIRROR("Single Mirror");
+    TRIPLE_CURVED("Triple"),
+    FOCUS_CENTER("Focus Zoom"),
+    SINGLE_MIRROR("Single");
 
     fun next(): LayoutPreset = values()[(ordinal + 1) % values().size]
 }
@@ -40,16 +40,25 @@ class ClientPrefs(context: Context) {
         get() = prefs.getFloat("ipd_meters", 0.064f).coerceIn(0.050f, 0.078f)
         set(v) = prefs.edit().putFloat("ipd_meters", v.coerceIn(0.050f, 0.078f)).apply()
 
+    // Closer default distance (1.55m) + zoom scale (1.30x) so text & buttons are readable!
     var screenDistance: Float
-        get() = prefs.getFloat("screen_distance", 2.3f).coerceIn(1.2f, 4.2f)
-        set(v) = prefs.edit().putFloat("screen_distance", v.coerceIn(1.2f, 4.2f)).apply()
+        get() = prefs.getFloat("screen_distance", 1.55f).coerceIn(0.95f, 3.8f)
+        set(v) = prefs.edit().putFloat("screen_distance", v.coerceIn(0.95f, 3.8f)).apply()
+
+    var zoomScale: Float
+        get() = prefs.getFloat("zoom_scale", 1.30f).coerceIn(0.75f, 2.35f)
+        set(v) = prefs.edit().putFloat("zoom_scale", v.coerceIn(0.75f, 2.35f)).apply()
 
     var brightness: Float
-        get() = prefs.getFloat("brightness", 1.05f).coerceIn(0.5f, 1.6f)
+        get() = prefs.getFloat("brightness", 1.08f).coerceIn(0.5f, 1.6f)
         set(v) = prefs.edit().putFloat("brightness", v.coerceIn(0.5f, 1.6f)).apply()
 
+    var sharpenAmount: Float
+        get() = prefs.getFloat("sharpen_amount", 0.45f).coerceIn(0.0f, 1.0f)
+        set(v) = prefs.edit().putFloat("sharpen_amount", v.coerceIn(0.0f, 1.0f)).apply()
+
     var curvature: Float
-        get() = prefs.getFloat("curvature", 0.35f).coerceIn(0.0f, 0.8f)
+        get() = prefs.getFloat("curvature", 0.30f).coerceIn(0.0f, 0.8f)
         set(v) = prefs.edit().putFloat("curvature", v.coerceIn(0.0f, 0.8f)).apply()
 
     var showHud: Boolean

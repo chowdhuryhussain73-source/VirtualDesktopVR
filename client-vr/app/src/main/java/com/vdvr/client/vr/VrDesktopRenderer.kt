@@ -45,12 +45,14 @@ class VrDesktopRenderer(
     private var uMvp2d = 0
     private var uUvRect2d = 0
     private var uBright2d = 0
+    private var uSharpen2d = 0
     private var aPos2d = 0
     private var aUv2d = 0
 
     private var uMvpOes = 0
     private var uUvRectOes = 0
     private var uBrightOes = 0
+    private var uSharpenOes = 0
     private var aPosOes = 0
     private var aUvOes = 0
 
@@ -132,6 +134,7 @@ class VrDesktopRenderer(
         uMvp2d = GLES20.glGetUniformLocation(tex2dProgram, "uMvp")
         uUvRect2d = GLES20.glGetUniformLocation(tex2dProgram, "uUvRect")
         uBright2d = GLES20.glGetUniformLocation(tex2dProgram, "uBrightness")
+        uSharpen2d = GLES20.glGetUniformLocation(tex2dProgram, "uSharpen")
 
         texOesProgram = buildProgram(VS_QUAD, FS_OES)
         aPosOes = GLES20.glGetAttribLocation(texOesProgram, "aPos")
@@ -139,6 +142,7 @@ class VrDesktopRenderer(
         uMvpOes = GLES20.glGetUniformLocation(texOesProgram, "uMvp")
         uUvRectOes = GLES20.glGetUniformLocation(texOesProgram, "uUvRect")
         uBrightOes = GLES20.glGetUniformLocation(texOesProgram, "uBrightness")
+        uSharpenOes = GLES20.glGetUniformLocation(texOesProgram, "uSharpen")
 
         solidProgram = buildProgram(VS_SOLID, FS_SOLID)
         aPosSolid = GLES20.glGetAttribLocation(solidProgram, "aPos")
@@ -231,6 +235,7 @@ class VrDesktopRenderer(
         GLES20.glDisableVertexAttribArray(aPosSolid)
 
         val dist = prefs.screenDistance
+        val zoom = prefs.zoomScale
         val preset = prefs.layoutPreset
         val isTripleAtlas = streamMonitors >= 3
 
@@ -246,18 +251,18 @@ class VrDesktopRenderer(
         when {
             !isTripleAtlas || preset == LayoutPreset.SINGLE_MIRROR -> {
                 val uv = if (isTripleAtlas) quadUvs[1] else fullUv
-                drawMonitor(0f, dist, 1.25f, uv, monIdx = if (isTripleAtlas) 1 else 0)
+                drawMonitor(0f, dist, 1.32f * zoom, uv, monIdx = if (isTripleAtlas) 1 else 0)
             }
             preset == LayoutPreset.FOCUS_CENTER -> {
-                drawMonitor(-42f, dist + 0.35f, 0.92f, quadUvs[0], monIdx = 0)
-                drawMonitor(0f, dist - 0.38f, 1.30f, quadUvs[1], monIdx = 1)
-                drawMonitor(42f, dist + 0.35f, 0.92f, quadUvs[2], monIdx = 2)
+                drawMonitor(-52f, dist + 0.30f, 1.05f * zoom, quadUvs[0], monIdx = 0)
+                drawMonitor(0f, dist - 0.25f, 1.48f * zoom, quadUvs[1], monIdx = 1)
+                drawMonitor(52f, dist + 0.30f, 1.05f * zoom, quadUvs[2], monIdx = 2)
             }
             else -> {
-                // TRIPLE_CURVED: 3 monitors side-by-side in a wrap-around arc
-                drawMonitor(-40f, dist, 1.0f, quadUvs[0], monIdx = 0)
-                drawMonitor(0f, dist, 1.05f, quadUvs[1], monIdx = 1)
-                drawMonitor(40f, dist, 1.0f, quadUvs[2], monIdx = 2)
+                // TRIPLE_CURVED: 3 monitors side-by-side in a wide readable wrap-around arc
+                drawMonitor(-46f, dist, 1.02f * zoom, quadUvs[0], monIdx = 0)
+                drawMonitor(0f, dist, 1.08f * zoom, quadUvs[1], monIdx = 1)
+                drawMonitor(46f, dist, 1.02f * zoom, quadUvs[2], monIdx = 2)
             }
         }
     }
@@ -282,6 +287,7 @@ class VrDesktopRenderer(
             GLES20.glUniformMatrix4fv(uMvpOes, 1, false, mvp, 0)
             GLES20.glUniform4f(uUvRectOes, uvRect[0], uvRect[1], uvRect[2], uvRect[3])
             GLES20.glUniform1f(uBrightOes, prefs.brightness)
+            GLES20.glUniform1f(uSharpenOes, prefs.sharpenAmount)
             GLES20.glEnableVertexAttribArray(aPosOes)
             GLES20.glVertexAttribPointer(aPosOes, 3, GLES20.GL_FLOAT, false, 0, curvePosBuf)
             GLES20.glEnableVertexAttribArray(aUvOes)
@@ -296,6 +302,7 @@ class VrDesktopRenderer(
             GLES20.glUniformMatrix4fv(uMvp2d, 1, false, mvp, 0)
             GLES20.glUniform4f(uUvRect2d, uvRect[0], uvRect[1], uvRect[2], uvRect[3])
             GLES20.glUniform1f(uBright2d, prefs.brightness)
+            GLES20.glUniform1f(uSharpen2d, prefs.sharpenAmount)
             GLES20.glEnableVertexAttribArray(aPos2d)
             GLES20.glVertexAttribPointer(aPos2d, 3, GLES20.GL_FLOAT, false, 0, curvePosBuf)
             GLES20.glEnableVertexAttribArray(aUv2d)
@@ -393,9 +400,18 @@ class VrDesktopRenderer(
             varying vec2 vUv;
             uniform sampler2D uTex;
             uniform float uBrightness;
+            uniform float uSharpen;
             void main() {
-                vec3 col = texture2D(uTex, vUv).rgb * uBrightness;
-                gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+                vec2 step = vec2(0.00045, 0.00075);
+                vec3 c = texture2D(uTex, vUv).rgb;
+                vec3 blur = (
+                    texture2D(uTex, vUv + vec2(step.x, 0.0)).rgb +
+                    texture2D(uTex, vUv - vec2(step.x, 0.0)).rgb +
+                    texture2D(uTex, vUv + vec2(0.0, step.y)).rgb +
+                    texture2D(uTex, vUv - vec2(0.0, step.y)).rgb
+                ) * 0.25;
+                vec3 sharp = c + (c - blur) * (uSharpen * 1.6);
+                gl_FragColor = vec4(clamp(sharp * uBrightness, 0.0, 1.0), 1.0);
             }
         """
 
@@ -405,9 +421,18 @@ class VrDesktopRenderer(
             varying vec2 vUv;
             uniform samplerExternalOES uTex;
             uniform float uBrightness;
+            uniform float uSharpen;
             void main() {
-                vec3 col = texture2D(uTex, vUv).rgb * uBrightness;
-                gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+                vec2 step = vec2(0.00045, 0.00075);
+                vec3 c = texture2D(uTex, vUv).rgb;
+                vec3 blur = (
+                    texture2D(uTex, vUv + vec2(step.x, 0.0)).rgb +
+                    texture2D(uTex, vUv - vec2(step.x, 0.0)).rgb +
+                    texture2D(uTex, vUv + vec2(0.0, step.y)).rgb +
+                    texture2D(uTex, vUv - vec2(0.0, step.y)).rgb
+                ) * 0.25;
+                vec3 sharp = c + (c - blur) * (uSharpen * 1.6);
+                gl_FragColor = vec4(clamp(sharp * uBrightness, 0.0, 1.0), 1.0);
             }
         """
 

@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
@@ -141,11 +142,45 @@ class MainActivity : Activity() {
             setEGLContextClientVersion(2)
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-            setOnClickListener {
-                if (isConnected) {
-                    prefs.showHud = !prefs.showHud
-                    hudBar.visibility = if (prefs.showHud) View.VISIBLE else View.GONE
-                    if (!prefs.showHud) settingsDrawer.visibility = View.GONE
+
+            // Smooth finger drag to look left/right/up/down across all 3 monitors,
+            // tap to toggle HUD bar!
+            var downX = 0f
+            var downY = 0f
+            var lastX = 0f
+            var lastY = 0f
+            var dragged = false
+            setOnTouchListener { v, ev ->
+                if (!isConnected) return@setOnTouchListener false
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = ev.x; downY = ev.y
+                        lastX = ev.x; lastY = ev.y
+                        dragged = false
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = ev.x - lastX
+                        val dy = ev.y - lastY
+                        lastX = ev.x; lastY = ev.y
+                        if (kotlin.math.abs(ev.x - downX) > 14f || kotlin.math.abs(ev.y - downY) > 14f) {
+                            dragged = true
+                        }
+                        if (dragged) {
+                            headTracker.addManualPan(-dx * 0.14f, dy * 0.09f)
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        if (!dragged) {
+                            prefs.showHud = !prefs.showHud
+                            hudBar.visibility = if (prefs.showHud) View.VISIBLE else View.GONE
+                            if (!prefs.showHud) settingsDrawer.visibility = View.GONE
+                            v.performClick()
+                        }
+                        true
+                    }
+                    else -> false
                 }
             }
         }
@@ -267,27 +302,45 @@ class MainActivity : Activity() {
         }
         bar.addView(telemetryTv)
 
+        bar.addView(chip("◀") { headTracker.snapLookToYaw(-46f) })
+        bar.addView(spaceW(4))
+        bar.addView(chip("●") { headTracker.snapLookToYaw(0f) })
+        bar.addView(spaceW(4))
+        bar.addView(chip("▶") { headTracker.snapLookToYaw(46f) })
+        bar.addView(spaceW(6))
+
+        bar.addView(chip("−") {
+            prefs.zoomScale = (prefs.zoomScale - 0.15f).coerceIn(0.75f, 2.35f)
+            toast(String.format("Zoom %.2fx", prefs.zoomScale))
+        })
+        bar.addView(spaceW(4))
+        bar.addView(chip("+") {
+            prefs.zoomScale = (prefs.zoomScale + 0.15f).coerceIn(0.75f, 2.35f)
+            toast(String.format("Zoom %.2fx", prefs.zoomScale))
+        })
+        bar.addView(spaceW(6))
+
         layoutBtn = chip(prefs.layoutPreset.label) {
             prefs.layoutPreset = prefs.layoutPreset.next()
             layoutBtn.text = prefs.layoutPreset.label
         }
         bar.addView(layoutBtn)
-        bar.addView(spaceW(6))
+        bar.addView(spaceW(5))
 
         stereoBtn = chip(if (prefs.stereoEnabled) "VR" else "2D") {
             prefs.stereoEnabled = !prefs.stereoEnabled
             stereoBtn.text = if (prefs.stereoEnabled) "VR" else "2D"
         }
         bar.addView(stereoBtn)
-        bar.addView(spaceW(6))
+        bar.addView(spaceW(5))
 
-        bar.addView(chip("Recenter") { headTracker.recenter() })
-        bar.addView(spaceW(6))
+        bar.addView(chip("Ctr") { headTracker.recenter() })
+        bar.addView(spaceW(5))
         bar.addView(chip("Tune") {
             settingsDrawer.visibility = if (settingsDrawer.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         })
-        bar.addView(spaceW(6))
-        bar.addView(chip("Disconnect") { streamClient.disconnect() })
+        bar.addView(spaceW(5))
+        bar.addView(chip("×") { streamClient.disconnect() })
         return bar
     }
 
@@ -297,9 +350,16 @@ class MainActivity : Activity() {
             background = panelBg("#DD111622", "#38BDF8", 18)
             setPadding(dp(18), dp(14), dp(18), dp(14))
         }
-        card.addView(label("VR Display Tuning", 15f, true, Color.WHITE).apply { setPadding(0, 0, 0, dp(8)) })
-        card.addView(slider("Distance", ((prefs.screenDistance - 1.2f) / 3.0f * 100).toInt()) { p ->
-            prefs.screenDistance = 1.2f + (p / 100f) * 3.0f
+        card.addView(label("VR Display Tuning", 15f, true, Color.WHITE).apply { setPadding(0, 0, 0, dp(4)) })
+        card.addView(label("Sensor: ${headTracker.sensorName}", 10f, false, Color.parseColor("#93C5FD")).apply { setPadding(0, 0, 0, dp(8)) })
+        card.addView(slider("Zoom", ((prefs.zoomScale - 0.75f) / 1.60f * 100).toInt()) { p ->
+            prefs.zoomScale = 0.75f + (p / 100f) * 1.60f
+        })
+        card.addView(slider("Distance", ((prefs.screenDistance - 0.95f) / 2.85f * 100).toInt()) { p ->
+            prefs.screenDistance = 0.95f + (p / 100f) * 2.85f
+        })
+        card.addView(slider("Sharpness", (prefs.sharpenAmount * 100).toInt()) { p ->
+            prefs.sharpenAmount = p / 100f
         })
         card.addView(slider("IPD", ((prefs.ipdMeters - 0.050f) / 0.028f * 100).toInt()) { p ->
             prefs.ipdMeters = 0.050f + (p / 100f) * 0.028f
@@ -321,14 +381,30 @@ class MainActivity : Activity() {
 
     private fun updateTelemetry(t: StreamTelemetry) {
         telemetryTv.text = String.format(
-            "%.1f FPS • %d ms • %.0f KB/s • %dM %s",
-            t.fps, t.rttMs, t.kbps, t.monitors, t.codec
+            "%.0f FPS • %dms • Y:%+.0f° P:%+.0f°",
+            t.fps, t.rttMs, headTracker.yawDeg, headTracker.pitchDeg
         )
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && isConnected) {
             when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    headTracker.addManualPan(-12f, 0f)
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    headTracker.addManualPan(12f, 0f)
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    headTracker.addManualPan(0f, 8f)
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    headTracker.addManualPan(0f, -8f)
+                    return true
+                }
                 KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_X -> {
                     prefs.layoutPreset = prefs.layoutPreset.next()
                     layoutBtn.text = prefs.layoutPreset.label
@@ -344,11 +420,11 @@ class MainActivity : Activity() {
                     return true
                 }
                 KeyEvent.KEYCODE_VOLUME_UP -> {
-                    prefs.screenDistance = (prefs.screenDistance - 0.2f).coerceIn(1.2f, 4.2f)
+                    prefs.zoomScale = (prefs.zoomScale + 0.15f).coerceIn(0.75f, 2.35f)
                     return true
                 }
                 KeyEvent.KEYCODE_VOLUME_DOWN -> {
-                    prefs.screenDistance = (prefs.screenDistance + 0.2f).coerceIn(1.2f, 4.2f)
+                    prefs.zoomScale = (prefs.zoomScale - 0.15f).coerceIn(0.75f, 2.35f)
                     return true
                 }
                 KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_B -> {
