@@ -1,0 +1,1 @@
+-keep class com.vdvr.client.ui.MainActivity { *; }

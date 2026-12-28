@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  VirtualDrivers/Virtual-Display-Driver (MIT) sample configuration
+  Adds 2 virtual 1920x1080@60Hz displays alongside 1 physical monitor = 3 monitors total.
+  Copy to your Virtual-Display-Driver settings folder (e.g. C:\VirtualDisplayDriver\vdd_settings.xml)
+  and toggle count back to 0 when disabling virtual displays.
+-->
+<vdd_settings>
+    <monitors>
+        <count>2</count>
+    </monitors>
+    <gpu>
+        <friendlyname>Radeon RX 580</friendlyname>
+    </gpu>
+    <global>
+        <g_refresh_rate>60</g_refresh_rate>
+    </global>
+    <resolutions>
+        <resolution>
+            <width>1920</width>
+            <height>1080</height>
+            <refresh_rate>60</refresh_rate>
+        </resolution>
+        <resolution>
+            <width>1280</width>
+            <height>720</height>
+            <refresh_rate>60</refresh_rate>
+        </resolution>
+    </resolutions>
+    <options>
+        <CustomEdid>false</CustomEdid>
+        <PreventSpoof>false</PreventSpoof>
+        <EdidCeaOverride>false</EdidCeaOverride>
+        <HardwareCursor>true</HardwareCursor>
+        <SDR10bit>false</SDR10bit>
+        <HDRPlus>false</HDRPlus>
+        <logging>false</logging>
+    </options>
+</vdd_settings>
