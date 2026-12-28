@@ -1,0 +1,36 @@
+# Reference clones (kept locally for research & inspiration — never commit third-party repos)
+draft/refs/
+
+# Secrets & signing
+.env
+*.env
+*.jks
+*.keystore
+google-services.json
+local.properties
+
+# Android / Gradle / Unity build artifacts
+**/build/
+**/.gradle/
+**/Library/
+**/Temp/
+**/Obj/
+**/Builds/
+**/Logs/
+**/UserSettings/
+**/MemoryCaptures/
+*.apk
+*.aab
+*.so
+*.dll
+*.exe
+*.pdb
+*.obj
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
+*.csproj
+*.sln
