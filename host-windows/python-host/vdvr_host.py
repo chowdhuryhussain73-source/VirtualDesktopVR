@@ -463,7 +463,7 @@ def run_gui() -> None:
 
     pad = {"padx": 18, "pady": 6}
     lbl(root, "VirtualDesktopVR Host", "#FFFFFF", 16, True).pack(anchor="w", padx=18, pady=(16, 2))
-    lbl(root, f"Wi-Fi IP: {lan_ip}:{DEFAULT_PORT}   •   USB: 127.0.0.1:{DEFAULT_PORT}", "#60A5FA", 9.5).pack(anchor="w", padx=18, pady=(0, 8))
+    lbl(root, f"Wi-Fi IP: {lan_ip}:{DEFAULT_PORT}   •   USB: 127.0.0.1:{DEFAULT_PORT}", "#60A5FA", 10).pack(anchor="w", padx=18, pady=(0, 8))
 
     form = tk.Frame(root, bg="#161B26", highlightbackground="#293245", highlightthickness=1)
     form.pack(fill="x", padx=18, pady=6)
@@ -483,19 +483,19 @@ def run_gui() -> None:
     btn_row = tk.Frame(root, bg="#0E1118")
     btn_row.pack(fill="x", padx=18, pady=12)
     start_btn = tk.Button(btn_row, text="Start Server", command=toggle_server, bg="#2563EB", fg="#FFFFFF",
-                          font=("Segoe UI", 10.5, "bold"), relief="flat", height=2, cursor="hand2")
+                          font=("Segoe UI", 11, "bold"), relief="flat", height=2, cursor="hand2")
     start_btn.pack(side="left", fill="x", expand=True, padx=(0, 8))
     usb_btn = tk.Button(btn_row, text="Setup USB (adb)", command=setup_usb_reverse, bg="#1E293B", fg="#E2E8F0",
                         font=("Segoe UI", 10, "bold"), relief="flat", height=2, cursor="hand2")
     usb_btn.pack(side="left", fill="x", expand=True)
 
-    lbl(root, "Engine: JPEG Atlas Ready  •  " + ("FFmpeg found (AMF ready)" if ffmpeg_ok else "FFmpeg not installed (optional for H.264 AMF)"), "#94A3B8", 8.5).pack(anchor="w", padx=18)
-    lbl(root, "ADB: " + ("Detected" if adb_path else "Not found"), "#94A3B8", 8.5).pack(anchor="w", padx=18, pady=(0, 6))
+    lbl(root, "Engine: JPEG Atlas Ready  •  " + ("FFmpeg found (AMF ready)" if ffmpeg_ok else "FFmpeg not installed (optional for H.264 AMF)"), "#94A3B8", 9).pack(anchor="w", padx=18)
+    lbl(root, "ADB: " + ("Detected" if adb_path else "Not found"), "#94A3B8", 9).pack(anchor="w", padx=18, pady=(0, 6))
 
     stat_box = tk.Frame(root, bg="#161B26", highlightbackground="#293245", highlightthickness=1)
     stat_box.pack(fill="x", padx=18, pady=(4, 12))
     tk.Label(stat_box, textvariable=status_var, bg="#161B26", fg="#4ADE80", font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=12, pady=(8, 2))
-    tk.Label(stat_box, textvariable=metrics_var, bg="#161B26", fg="#CBD5E1", font=("Consolas", 9.5)).pack(anchor="w", padx=12, pady=(0, 8))
+    tk.Label(stat_box, textvariable=metrics_var, bg="#161B26", fg="#CBD5E1", font=("Consolas", 9)).pack(anchor="w", padx=12, pady=(0, 8))
 
     def on_close() -> None:
         if server_ref[0]:
